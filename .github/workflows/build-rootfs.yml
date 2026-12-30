@@ -1,0 +1,41 @@
+
+name: Maddy Kali Mobile RootFS
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'rootfs/**'
+      - '.github/workflows/build-rootfs.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            debootstrap qemu-user-static \
+            binfmt-support
+
+      - name: Build ARM64 root filesystem
+        run: |
+          chmod +x rootfs/build.sh
+          sudo ./rootfs/build.sh
+
+      - name: Archive root filesystem
+        run: |
+          sudo tar -czf maddy-kali-portov-rootfs.tar.gz \
+            -C kali-rootfs .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maddy-kali-portov-rootfs
+          path: maddy-kali-portov-rootfs.tar.gz
+          retention-days: 7
